@@ -167,24 +167,10 @@ func init() {
 			return left, nil
 		}
 
-		if err != nil {
-			handleErrs := []any{
-				model.ErrIncompatibleTypes{},
-				model.ErrUnexpectedType{},
-				model.ErrUnexpectedTypes{},
-				model.SliceIndexOutOfRange{},
-				model.MapKeyNotFound{},
-			}
-			for _, e := range handleErrs {
-				if errors.As(err, &e) {
-					err = nil
-					break
-				}
-			}
-
-			if err != nil {
-				return nil, fmt.Errorf("error evaluating left expression: %w", err)
-			}
+		// Some functions report invalid argument types as plain errors.
+		// Keep their fallback while surfacing integer division and modulo by zero.
+		if errors.Is(err, model.ErrDivisionByZero) {
+			return nil, fmt.Errorf("error evaluating left expression: %w", err)
 		}
 
 		// Do we need to handle branches here?
